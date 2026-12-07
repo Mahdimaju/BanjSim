@@ -1,0 +1,38 @@
+.DS_Store
+.dev/
+.playwright-mcp/
+.vercel/
+.vscode/
+.idea/
+.agents/
+.claude/
+.cursor/
+.vite/
+tmp/
+scratch/
+playwright-report/
+test-results/
+*.log
+*.swp
+*.tmp
+*.bak
+*.orig
+*.local
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+_orig.html
+bake-export-draft.js
+__pycache__/
+*.pyc
+
+# Raw Overpass tile cache (runtime bundle lives in public/data/banjarmasin.json.gz)
+/data/
+osm_cache/
+
+# Pre-compiled spatial binary skyline, parcel indexes & city raster packs
+# (100% deterministically generated via npm run compile:world && npm run compile:parcels)
+public/compiled/

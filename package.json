@@ -1,0 +1,32 @@
+{
+  "name": "banjsim-diorama",
+  "version": "1.0.0",
+  "description": "BanjSim — Banjarmasin to Syamsudin Noor International Airport Real-Time 3D Architectural Diorama & Living-City Simulation (adapted from JakSim, MIT)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Mahdimaju/BanjSim.git"
+  },
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 8098",
+    "fetch:dem": "node scripts/fetch-banjarmasin-dem.mjs",
+    "compile:world": "node scripts/compile-world.mjs",
+    "compile:parcels": "node scripts/compile-parcels.mjs",
+    "prebuild": "node scripts/compile-world.mjs --if-stale && node scripts/compile-parcels.mjs --if-stale",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 8098",
+    "pretest": "node scripts/compile-world.mjs --if-stale && node scripts/compile-parcels.mjs --if-stale",
+    "test": "node --test tests/*.test.mjs",
+    "audit:perf": "node scripts/audit-invariants.mjs --strict",
+    "check": "npm test && npm run audit:perf && npm run build"
+  },
+  "dependencies": {
+    "motion": "12.43.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
+  }
+}
