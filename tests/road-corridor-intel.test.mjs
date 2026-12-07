@@ -56,7 +56,7 @@ test('real OSM Banjarmasin Jl. Ahmad Yani corridor indexing detects carriageways
   skip: !fs.existsSync('public/data/banjarmasin.json.gz'),
 }, () => {
   const roads = loadRealOsmRoads();
-  const aYani = roads.filter((r) => /ahmad yani|a\.?\s*yani/i.test(r.n || ''));
+  const aYani = roads.filter((r) => /a(?:ch|h)mad\s+yani|a\.?\s*yani/i.test(r.n || ''));
   assert.ok(aYani.length >= 20, `Expected >=20 Jl. Ahmad Yani segments, got ${aYani.length}`);
   const idx = createRoadCorridorIndex(aYani);
   const sample = aYani[0].pts[0];
