@@ -6,22 +6,22 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
  * Generates ONE crisp 2048x1536 CanvasTexture atlas (albedo + emissive) at runtime
  * covering 6 authentic Banjarmasin–Banjarbaru–BDJ BRT & airport shuttle liveries:
  *   Row 0: Trans Banjarbakula Koridor 1 (KM 6 – GAMBUT – BANJARBARU, Emerald-Gold)
- *   Row 1: Trans Banjarbakula Koridor 2 (BANDARA SYAMSUDIN NOOR – SIRING, Cyan-Gold)
+ *   Row 1: Trans Banjarbakula Koridor 2 (SIRING – BANDARA SYAMSUDIN NOOR, Cyan-Gold)
  *   Row 2: BISKITA Banjarmasin Koridor 3 (KAYU TANGI – ALALAK, Warm Orange-Cream)
  *   Row 3: Teman Bus Kalsel Koridor 4 (PELABUHAN TRISAKTI – LINGKAR SELATAN, Crimson)
- *   Row 4: DAMRI Ekspres Bandara BDJ (BANDARA SYAMSUDIN NOOR – DUTA MALL, Navy-Gold)
+ *   Row 4: DAMRI Ekspres Bandara BDJ (DUTA MALL – BANDARA SYAMSUDIN NOOR, Navy-Gold)
  *   Row 5: EV Banjarbakula Listrik (SABILAL MUHTADIN – PASAR LAMA, Mint-Teal)
  */
 
 const N_ROWS = 6;
 
 export const BANJARBAKULA_FLEET_PALETTE = [
-  new THREE.Color('#137A54'), // Row 0: Trans Banjarbakula Emerald
-  new THREE.Color('#0E6EA8'), // Row 1: Koridor Bandara BDJ Cyan-Blue
-  new THREE.Color('#DF6A22'), // Row 2: BISKITA Banjarmasin Orange
-  new THREE.Color('#C42E2E'), // Row 3: Teman Bus Kalsel Crimson
-  new THREE.Color('#143A78'), // Row 4: DAMRI Bandara BDJ Navy
-  new THREE.Color('#00A88A'), // Row 5: EV Banjarbakula Mint-Teal
+  new THREE.Color('#137A54'),
+  new THREE.Color('#0E6EA8'),
+  new THREE.Color('#DF6A22'),
+  new THREE.Color('#C42E2E'),
+  new THREE.Color('#143A78'),
+  new THREE.Color('#00A88A'),
 ];
 
 export const TJ_FLEET_PALETTE = BANJARBAKULA_FLEET_PALETTE;
@@ -112,23 +112,15 @@ function buildProceduralBanjarbakulaAtlas(isMobile) {
 
   for (let r = 0; r < N_ROWS; r++) {
     const spec = FLEET_ROWS[r];
-    // Canvas y=0 is top (WebGL v=1), so row index r maps from bottom to top matching shader `(v + row) / N_ROWS`
-    const y0 = (N_ROWS - 1 - r) * rowH;
+    /* Row 0 sits at TOP of canvas (canvas y=0 -> WebGL v=1), matching shader `(1.0 - (_row + 1.0) / N_ROWS) + _vIn / N_ROWS` */
+    const y0 = r * rowH;
 
-    // 1) Side waist band (0..1024px)
     a.fillStyle = '#f5f7f8';
     a.fillRect(0, y0, 1024 * sc, rowH);
     a.fillStyle = spec.bg;
     a.fillRect(0, y0 + rowH * 0.42, 1024 * sc, rowH * 0.58);
-    // Sasirangan-inspired diagonal gold/accent speed stripe
     a.fillStyle = spec.accent;
-    a.beginPath();
-    a.moveTo(0, y0 + rowH * 0.36);
-    a.lineTo(1024 * sc, y0 + rowH * 0.36);
-    a.lineTo(1024 * sc, y0 + rowH * 0.45);
-    a.lineTo(0, y0 + rowH * 0.45);
-    a.closePath();
-    a.fill();
+    a.fillRect(0, y0 + rowH * 0.36, 1024 * sc, rowH * 0.09);
 
     a.fillStyle = spec.bg;
     a.font = `800 ${Math.round(52 * sc)}px system-ui, sans-serif`;
@@ -139,10 +131,8 @@ function buildProceduralBanjarbakulaAtlas(isMobile) {
     a.font = `700 ${Math.round(30 * sc)}px system-ui, sans-serif`;
     a.fillText(spec.route, 48 * sc, y0 + rowH * 0.72);
 
-    // 2) Front & Rear LED matrices (1024..1792px)
     a.fillStyle = '#181c22';
     a.fillRect(1024 * sc, y0, 768 * sc, rowH);
-    // Top amber LED strip (v:[0.66..0.96] -> top 34% of row)
     a.fillStyle = '#0c0f12';
     a.fillRect(1036 * sc, y0 + rowH * 0.04, 356 * sc, rowH * 0.30);
     a.fillRect(1420 * sc, y0 + rowH * 0.04, 356 * sc, rowH * 0.30);
@@ -156,7 +146,6 @@ function buildProceduralBanjarbakulaAtlas(isMobile) {
     a.fillText(spec.route.slice(0, 22), 1432 * sc, y0 + rowH * 0.19);
     e.fillText(spec.route.slice(0, 22), 1432 * sc, y0 + rowH * 0.19);
 
-    // Nose & Rear Brand Badge
     a.fillStyle = spec.bg;
     a.fillRect(1036 * sc, y0 + rowH * 0.37, 356 * sc, rowH * 0.27);
     a.fillRect(1420 * sc, y0 + rowH * 0.37, 356 * sc, rowH * 0.35);
@@ -165,7 +154,6 @@ function buildProceduralBanjarbakulaAtlas(isMobile) {
     a.fillText(spec.brand.slice(0, 18), 1054 * sc, y0 + rowH * 0.50);
     a.fillText(spec.brand.slice(0, 18), 1438 * sc, y0 + rowH * 0.54);
 
-    // Yellow South Kalimantan Commercial Plate ('DA xxxx Bx')
     a.fillStyle = '#f2c12e';
     a.fillRect(1100 * sc, y0 + rowH * 0.72, 226 * sc, rowH * 0.22);
     a.fillRect(1488 * sc, y0 + rowH * 0.76, 220 * sc, rowH * 0.20);
@@ -174,14 +162,12 @@ function buildProceduralBanjarbakulaAtlas(isMobile) {
     a.fillText(spec.plate, 1126 * sc, y0 + rowH * 0.83);
     a.fillText(spec.plate, 1510 * sc, y0 + rowH * 0.86);
 
-    // 3) Roof Branding Strip (1792..1968px)
     a.fillStyle = spec.bg;
     a.fillRect(1796 * sc, y0, 168 * sc, rowH);
     a.fillStyle = spec.accent;
     a.fillRect(1796 * sc, y0, 18 * sc, rowH);
     a.fillRect(1946 * sc, y0, 18 * sc, rowH);
 
-    // 4) Boarding Door Warm Glow Strip (1968..2048px)
     a.fillStyle = '#ffe5aa';
     a.fillRect(1972 * sc, y0 + rowH * 0.04, 72 * sc, rowH * 0.92);
     e.fillStyle = '#ffcf70';
@@ -189,6 +175,38 @@ function buildProceduralBanjarbakulaAtlas(isMobile) {
   }
 
   return { cvA, cvE };
+}
+
+/**
+ * Geographically authentic Trans Banjarbakula & DAMRI BDJ fleet distribution by corridor.
+ */
+export function pickBanjarbakulaLiveryForPos(x, z, rng) {
+  const r = rng();
+  // East / Gambut / Landasan Ulin / Bandara Syamsudin Noor (BDJ) corridor
+  if (x > 5500) {
+    if (r < 0.40) return 4; // DAMRI Ekspres Bandara BDJ
+    if (r < 0.72) return 1; // Trans Banjarbakula Koridor 2 Bandara
+    return 0;               // Trans Banjarbakula Koridor 1 Banjarbaru
+  }
+  // North / Kayu Tangi / ULM / Jembatan Alalak corridor
+  if (z < -1800) {
+    if (r < 0.45) return 2; // BISKITA Banjarmasin Koridor 3
+    if (r < 0.78) return 0; // Trans Banjarbakula Emerald
+    return 5;               // EV Banjarbakula Mint
+  }
+  // West / Pelabuhan Trisakti / Lingkar Selatan / Basirih corridor
+  if (x < -1800) {
+    if (r < 0.48) return 3; // Teman Bus Kalsel Koridor 4 Trisakti
+    if (r < 0.80) return 0; // Trans Banjarbakula Emerald
+    return 2;               // BISKITA
+  }
+  // Downtown Siring / Sabilal Muhtadin / Duta Mall / Jl. Achmad Yani spine
+  if (r < 0.30) return 0; // Trans Banjarbakula Emerald
+  if (r < 0.52) return 1; // Koridor Bandara BDJ Cyan
+  if (r < 0.70) return 5; // EV Banjarbakula Mint
+  if (r < 0.84) return 2; // BISKITA Orange
+  if (r < 0.94) return 4; // DAMRI Bandara BDJ
+  return 3;               // Teman Bus Crimson
 }
 
 export function createBanjarbakulaLiverySystem(ctx, maxBuses, slabClip) {
@@ -213,151 +231,219 @@ export function createBanjarbakulaLiverySystem(ctx, maxBuses, slabClip) {
     emissiveIntensity: 1.0,
     roughness: 0.24,
     metalness: 0.10,
+    transparent: false,
+    depthWrite: true,
     polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -2,
+    polygonOffsetFactor: 0,
+    polygonOffsetUnits: -5,
     clippingPlanes: SLAB_CLIP,
-  }), 'banjarbakulaLiv', sh => {
+    clipShadows: false,
+  }), 'tjLivery', sh => {
     sh.vertexShader = rep(sh.vertexShader, '#include <common>', `#include <common>
-      attribute float aLiv;
-      attribute float aDwell;
-      attribute float aDoor;
-      varying float vDwell;
-      varying float vDoor;
-      varying vec2 vAtlasUv;`);
+      attribute vec2 aLivery;
+      varying vec2 vAtlasUv;
+      varying float vBusY;`);
     sh.vertexShader = rep(sh.vertexShader, '#include <uv_vertex>', `#include <uv_vertex>
-      vDwell = aDwell;
-      vDoor = aDoor;
-      vec2 _tjUv = vec2(uv.x, (uv.y + clamp(floor(aLiv + 0.5), 0.0, ${(N_ROWS - 1).toFixed(1)})) / ${N_ROWS.toFixed(1)});
-      vAtlasUv = _tjUv;
-      #ifdef USE_MAP
-        vMapUv = _tjUv;
-      #endif
-      #ifdef USE_EMISSIVEMAP
-        vEmissiveMapUv = _tjUv;
-      #endif`);
+      vBusY = position.y;
+      float _row = clamp(floor(aLivery.x + 0.5), 0.0, ${(N_ROWS - 1).toFixed(1)});
+      float _vIn = mix(0.008, 0.992, uv.y);
+      vAtlasUv = vec2(uv.x, (1.0 - (_row + 1.0) / ${N_ROWS.toFixed(1)}) + _vIn / ${N_ROWS.toFixed(1)});`);
     sh.fragmentShader = rep(sh.fragmentShader, '#include <common>', `#include <common>
-      varying float vDwell;
-      varying float vDoor;
-      varying vec2 vAtlasUv;`);
-    sh.fragmentShader = rep(sh.fragmentShader, '#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      vec3 _emS = texture2D(emissiveMap, vAtlasUv).rgb;
-      float _ledPow = mix(0.85, 2.25, uNight);
-      totalEmissiveRadiance += _emS * _ledPow;`);
+      varying vec2 vAtlasUv;
+      varying float vBusY;`);
+    sh.fragmentShader = rep(sh.fragmentShader, '#include <map_fragment>', `#ifdef USE_MAP
+      vec4 sampledDiffuseColor = texture2D( map, vAtlasUv );
+      diffuseColor *= sampledDiffuseColor;
+      #endif
+      float _tjWet = wetAt(vWPos.xz);
+      float _tjSpray = (1.0 - smoothstep(0.35, 1.15, vBusY)) * _tjWet * 0.14;
+      diffuseColor.rgb *= (1.0 - 0.13 * _tjWet - _tjSpray);`);
+    sh.fragmentShader = rep(sh.fragmentShader, '#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      float _tjRain = rainAt(vWPos.xz);
+      roughnessFactor = mix(roughnessFactor, mix(0.13, 0.19, clamp(_tjRain, 0.0, 1.0)), _tjWet * 0.72);`);
+    sh.fragmentShader = rep(sh.fragmentShader, '#include <emissivemap_fragment>', `#ifdef USE_EMISSIVEMAP
+      vec4 emissiveColor = texture2D( emissiveMap, vAtlasUv );
+      float _tjLed = max(smoothstep(0.05, 0.65, uNight), overcastAt(vWPos.xz) * 0.45);
+      totalEmissiveRadiance = emissiveColor.rgb * mix(0.55, 3.00, _tjLed) + diffuseColor.rgb * (0.01 + 0.12 * uNight);
+      #endif`);
   });
 
-  const doorMat = patch(new THREE.MeshBasicMaterial({
-    map: emissiveTex,
+  const doorMat = patch(new THREE.MeshStandardMaterial({
+    map: albedoTex,
+    emissiveMap: emissiveTex,
+    emissive: new THREE.Color('#000000'),
+    emissiveIntensity: 1.0,
+    roughness: 0.4,
+    metalness: 0.0,
     transparent: true,
-    opacity: 0.85,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
     polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -3,
+    polygonOffsetFactor: 0,
+    polygonOffsetUnits: -6,
     clippingPlanes: SLAB_CLIP,
-  }), 'banjarbakulaDoorGlow', sh => {
+    clipShadows: false,
+  }), 'tjDoorGlow', sh => {
     sh.vertexShader = rep(sh.vertexShader, '#include <common>', `#include <common>
-      attribute float aLiv;
-      attribute float aDwell;
+      attribute vec2 aLivery;
       varying float vDwell;
       varying vec2 vAtlasUv;`);
     sh.vertexShader = rep(sh.vertexShader, '#include <uv_vertex>', `#include <uv_vertex>
-      vDwell = aDwell;
-      vec2 _tjUv = vec2(uv.x, (uv.y + clamp(floor(aLiv + 0.5), 0.0, ${(N_ROWS - 1).toFixed(1)})) / ${N_ROWS.toFixed(1)});
-      vAtlasUv = _tjUv;
-      #ifdef USE_MAP
-        vMapUv = _tjUv;
-      #endif`);
+      vDwell = aLivery.y;
+      float _row = clamp(floor(aLivery.x + 0.5), 0.0, ${(N_ROWS - 1).toFixed(1)});
+      float _vIn = mix(0.008, 0.992, uv.y);
+      vAtlasUv = vec2(uv.x, (1.0 - (_row + 1.0) / ${N_ROWS.toFixed(1)}) + _vIn / ${N_ROWS.toFixed(1)});`);
     sh.fragmentShader = rep(sh.fragmentShader, '#include <common>', `#include <common>
       varying float vDwell;
       varying vec2 vAtlasUv;`);
-    sh.fragmentShader = rep(sh.fragmentShader, '#include <opaque_fragment>', `
-      float _dGlow = vDwell * mix(0.35, 1.0, uNight);
-      if (_dGlow < 0.02) discard;
-      outgoingLight *= (1.4 * _dGlow);
-      diffuseColor.a *= _dGlow;
-      #include <opaque_fragment>`);
+    sh.fragmentShader = rep(sh.fragmentShader, '#include <map_fragment>', `#ifdef USE_MAP
+      if (vDwell < 0.03) discard;
+      vec4 sampledDiffuseColor = texture2D( map, vAtlasUv );
+      diffuseColor *= sampledDiffuseColor;
+      diffuseColor.a *= vDwell * 0.72;
+      #endif`);
+    sh.fragmentShader = rep(sh.fragmentShader, '#include <emissivemap_fragment>', `#ifdef USE_EMISSIVEMAP
+      vec4 emissiveColor = texture2D( emissiveMap, vAtlasUv );
+      totalEmissiveRadiance = emissiveColor.rgb * vDwell * (0.95 + 2.1 * uNight);
+      #endif`);
   });
 
   const N = Math.max(1, maxBuses);
-  const mkInst = (geo, material, renderOrder = 0) => {
-    const g = geo.clone();
-    const liv = new THREE.InstancedBufferAttribute(new Float32Array(N), 1).setUsage(THREE.DynamicDrawUsage);
-    const dw = new THREE.InstancedBufferAttribute(new Float32Array(N), 1).setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('aLiv', liv);
-    g.setAttribute('aDwell', dw);
-    const m = new THREE.InstancedMesh(g, material, N);
+  const geoF = buildBusDecalGeoFront();
+  const geoR = buildBusDecalGeoRear();
+  const geoDF = buildBusDoorGlowGeoFront();
+  const geoDR = buildBusDoorGlowGeoRear();
+  const attrF = new THREE.InstancedBufferAttribute(new Float32Array(N * 2), 2);
+  const attrR = new THREE.InstancedBufferAttribute(new Float32Array(N * 2), 2);
+  const attrDF = new THREE.InstancedBufferAttribute(new Float32Array(N * 2), 2);
+  const attrDR = new THREE.InstancedBufferAttribute(new Float32Array(N * 2), 2);
+  attrF.setUsage(THREE.DynamicDrawUsage);
+  attrR.setUsage(THREE.DynamicDrawUsage);
+  attrDF.setUsage(THREE.DynamicDrawUsage);
+  attrDR.setUsage(THREE.DynamicDrawUsage);
+  geoF.setAttribute('aLivery', attrF);
+  geoR.setAttribute('aLivery', attrR);
+  geoDF.setAttribute('aLivery', attrDF);
+  geoDR.setAttribute('aLivery', attrDR);
+
+  const frontMesh = new THREE.InstancedMesh(geoF, mat, N);
+  const rearMesh = new THREE.InstancedMesh(geoR, mat, N);
+  const frontDoorMesh = new THREE.InstancedMesh(geoDF, doorMat, N);
+  const rearDoorMesh = new THREE.InstancedMesh(geoDR, doorMat, N);
+  for (const m of [frontMesh, rearMesh]) {
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.count = 0;
+    m.frustumCulled = false;
+    m.castShadow = false;
+    m.receiveShadow = true;
+    m.userData.dyn = true;
+    scene.add(m);
+  }
+  for (const m of [frontDoorMesh, rearDoorMesh]) {
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.count = 0;
     m.frustumCulled = false;
     m.castShadow = false;
     m.receiveShadow = false;
-    m.renderOrder = renderOrder;
-    m.count = 0;
+    m.userData.dyn = true;
+    m.renderOrder = 2;
     scene.add(m);
-    return { mesh: m, liv, dw };
-  };
+  }
 
-  const front = mkInst(buildBusDecalGeoFront(), mat, 1);
-  const rear = mkInst(buildBusDecalGeoRear(), mat, 1);
-  const frontDoor = mkInst(buildBusDoorGlowGeoFront(), doorMat, 2);
-  const rearDoor = mkInst(buildBusDoorGlowGeoRear(), doorMat, 2);
+  let _nDF = 0;
+  let _nDR = 0;
 
-  let nF = 0, nR = 0, nFD = 0, nRD = 0;
+  function pickLiveryForPos(x, z, rng) {
+    return pickBanjarbakulaLiveryForPos(x, z, rng);
+  }
+
+  function updateBusFront(idx, mat4, rowIdx, dwellGlow) {
+    if (idx < 0 || idx >= N) return;
+    frontMesh.setMatrixAt(idx, mat4);
+    attrF.array[idx * 2] = rowIdx;
+    attrF.array[idx * 2 + 1] = dwellGlow;
+    if (dwellGlow > 0.03 && _nDF < N) {
+      frontDoorMesh.setMatrixAt(_nDF, mat4);
+      attrDF.array[_nDF * 2] = rowIdx;
+      attrDF.array[_nDF * 2 + 1] = dwellGlow;
+      _nDF++;
+    }
+  }
+
+  function updateBusRear(idx, mat4, rowIdx, dwellGlow) {
+    if (idx < 0 || idx >= N) return;
+    rearMesh.setMatrixAt(idx, mat4);
+    attrR.array[idx * 2] = rowIdx;
+    attrR.array[idx * 2 + 1] = dwellGlow;
+    if (dwellGlow > 0.03 && _nDR < N) {
+      rearDoorMesh.setMatrixAt(_nDR, mat4);
+      attrDR.array[_nDR * 2] = rowIdx;
+      attrDR.array[_nDR * 2 + 1] = dwellGlow;
+      _nDR++;
+    }
+  }
+
+  function _upload(attr, count) {
+    attr.clearUpdateRanges();
+    attr.addUpdateRange(0, count * attr.itemSize);
+    attr.needsUpdate = true;
+  }
+
+  function finalize(nF, nR, show) {
+    const cf = show ? Math.min(nF, N) : 0;
+    const cr = show ? Math.min(nR, N) : 0;
+    const cdf = show ? Math.min(_nDF, N) : 0;
+    const cdr = show ? Math.min(_nDR, N) : 0;
+    _nDF = 0;
+    _nDR = 0;
+
+    frontMesh.count = cf;
+    rearMesh.count = cr;
+    frontMesh.visible = cf > 0;
+    rearMesh.visible = cr > 0;
+    if (cf > 0) {
+      _upload(frontMesh.instanceMatrix, cf);
+      _upload(attrF, cf);
+    }
+    if (cr > 0) {
+      _upload(rearMesh.instanceMatrix, cr);
+      _upload(attrR, cr);
+    }
+
+    frontDoorMesh.count = cdf;
+    rearDoorMesh.count = cdr;
+    frontDoorMesh.visible = cdf > 0;
+    rearDoorMesh.visible = cdr > 0;
+    if (cdf > 0) {
+      _upload(frontDoorMesh.instanceMatrix, cdf);
+      _upload(attrDF, cdf);
+    }
+    if (cdr > 0) {
+      _upload(rearDoorMesh.instanceMatrix, cdr);
+      _upload(attrDR, cdr);
+    }
+  }
+
+  function dispose() {
+    for (const m of [frontMesh, rearMesh, frontDoorMesh, rearDoorMesh]) {
+      scene.remove(m);
+      m.geometry.dispose();
+    }
+    mat.dispose();
+    doorMat.dispose();
+    albedoTex.dispose();
+    emissiveTex.dispose();
+  }
+
   return {
-    meshes: [front.mesh, rear.mesh, frontDoor.mesh, rearDoor.mesh],
-    beginFrame() { nF = nR = nFD = nRD = 0; },
-    pushFront(mat4, livIdx, dwell) {
-      if (nF >= N) return;
-      front.mesh.setMatrixAt(nF, mat4);
-      front.liv.array[nF] = livIdx;
-      front.dw.array[nF] = dwell;
-      nF++;
-      if (dwell > 0.04 && nFD < N) {
-        frontDoor.mesh.setMatrixAt(nFD, mat4);
-        frontDoor.liv.array[nFD] = livIdx;
-        frontDoor.dw.array[nFD] = dwell;
-        nFD++;
-      }
-    },
-    pushRear(mat4, livIdx, dwell) {
-      if (nR >= N) return;
-      rear.mesh.setMatrixAt(nR, mat4);
-      rear.liv.array[nR] = livIdx;
-      rear.dw.array[nR] = dwell;
-      nR++;
-      if (dwell > 0.04 && nRD < N) {
-        rearDoor.mesh.setMatrixAt(nRD, mat4);
-        rearDoor.liv.array[nRD] = livIdx;
-        rearDoor.dw.array[nRD] = dwell;
-        nRD++;
-      }
-    },
-    endFrame() {
-      const sync = (slot, cnt) => {
-        slot.mesh.count = cnt;
-        slot.mesh.visible = cnt > 0;
-        if (cnt > 0) {
-          slot.mesh.instanceMatrix.needsUpdate = true;
-          slot.liv.needsUpdate = true;
-          slot.dw.needsUpdate = true;
-        }
-      };
-      sync(front, nF);
-      sync(rear, nR);
-      sync(frontDoor, nFD);
-      sync(rearDoor, nRD);
-    },
-    dispose() {
-      for (const s of [front, rear, frontDoor, rearDoor]) {
-        scene.remove(s.mesh);
-        s.mesh.geometry.dispose();
-      }
-      mat.dispose();
-      doorMat.dispose();
-      albedoTex.dispose();
-      emissiveTex.dispose();
-    },
+    frontMesh,
+    rearMesh,
+    frontDoorMesh,
+    rearDoorMesh,
+    pickLiveryForPos,
+    updateBusFront,
+    updateBusRear,
+    finalize,
+    dispose,
   };
 }
 
