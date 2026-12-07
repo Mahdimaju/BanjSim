@@ -2775,54 +2775,90 @@ const bloom = (CFG.bloomMips > 0)
       enabled: false, supported: false, strength: 0, threshold: 1.24, radius: 0.85, exp: 1.06,
       mips: [], outputTexture: null, midTexture: null, setSize() {},
     };
-/* ---------- DYNAMIC-IMPORT WORLD B (Ilustrasi / Ligne Claire): 0 byte JS & 0 VRAM di mode Realism sampai tombol Ilustrasi diklik! ---------- */
-let _wb = null;
-async function ensureWorldB() {
-  if (_wb) return _wb;
-  if (!ctx.worldBPromise) {
-    ctx.worldBPromise = import('../world-b/index.js').then(async ({ initWorldB }) => {
-      const wb = await initWorldB(ctx);
-      _wb = wb;
-      ctx.worldB = wb;
-      return wb;
-    }).catch(err => {
-      ctx.worldBPromise = null;
-      throw err;
-    });
-  }
-  return ctx.worldBPromise;
-}
-function disposeWorldB() {
-  if (_wb) {
-    _wb.dispose?.();
-    _wb = null;
-  }
-  ctx.worldB = null;
-  ctx.worldBPromise = null;
-  ctx.state._rescanShadows = true;
-  ctx.state._staticVisDirty = true;
-}
+/* ---------- UNIFIED ILUSTRASI (CEL / LIGNE CLAIRE) PASS (Option 2A):
+   Renders crisp depth + luminance architectural crease ink outlines & subtle stylized cel grading
+   directly over BanjSim's streaming Realism geometry (0 duplicate 259k building meshes, 0 extra VRAM!). ---------- */
+const unifiedCelPass = new ShaderPass({
+  uniforms: {
+    tDiffuse: { value: null },
+    tDepth: { value: sceneDepthTex },
+    uRes: { value: new THREE.Vector2(Math.max(1, Math.round(innerWidth * CFG.dpr)), Math.max(1, Math.round(innerHeight * CFG.dpr))) },
+    uCel: U.uCel,
+    uNight: U.uNight,
+    uRevZ: U.uRevZ,
+  },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse, tDepth;
+    uniform vec2 uRes;
+    uniform float uCel, uNight, uRevZ;
+    varying vec2 vUv;
+    float _lum(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+    void main(){
+      vec4 base = texture2D(tDiffuse, vUv);
+      if (uCel <= 0.01) { gl_FragColor = base; return; }
+      vec2 px = 1.0 / max(uRes, vec2(1.0));
+      float d0 = texture2D(tDepth, vUv).r;
+      bool isSky = uRevZ > 0.5 ? (d0 <= 0.00004) : (d0 >= 0.9992);
+      if (isSky) { gl_FragColor = base; return; }
+      float dN = texture2D(tDepth, vUv + vec2(0.0, px.y)).r;
+      float dS = texture2D(tDepth, vUv - vec2(0.0, px.y)).r;
+      float dE = texture2D(tDepth, vUv + vec2(px.x, 0.0)).r;
+      float dW = texture2D(tDepth, vUv - vec2(px.x, 0.0)).r;
+      float dEdge = abs(dN - dS) + abs(dE - dW);
+      float zScale = uRevZ > 0.5 ? max(d0, 0.002) : max(1.0 - d0, 0.002);
+      float depthInk = smoothstep(0.018, 0.055, dEdge / zScale);
+      float lN = _lum(texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb);
+      float lS = _lum(texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb);
+      float lE = _lum(texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb);
+      float lW = _lum(texture2D(tDiffuse, vUv - vec2(px.x, 0.0)).rgb);
+      float lEdge = hypot(lE - lW, lN - lS);
+      float creaseInk = smoothstep(0.14, 0.34, lEdge) * 0.55;
+      float ink = clamp(max(depthInk, creaseInk), 0.0, 0.85) * uCel;
+      vec3 inkCol = mix(vec3(0.07, 0.08, 0.12), vec3(0.03, 0.04, 0.08), uNight);
+      vec3 col = mix(base.rgb, inkCol, ink * 0.72);
+      gl_FragColor = vec4(col, base.a);
+    }
+  `,
+});
+unifiedCelPass.enabled = false;
+unifiedCelPass.uniforms.tDepth.value = sceneDepthTex;
+composer.addPass(unifiedCelPass);
+
+async function ensureWorldB() { return true; }
+function disposeWorldB() {}
 const animeWorld = {
-  get celPass() { return _wb ? _wb.animeWorld.celPass : null; },
-  get fx() { return _wb ? _wb.animeWorld.fx : null; },
-  update(opts) { if (_wb) _wb.animeWorld.update(opts); },
-  resize(w, h, dpr) { if (_wb) _wb.animeWorld.resize(w, h, dpr); },
-  swapTreeAtlas(on) { if (_wb) _wb.animeWorld.swapTreeAtlas(on); },
+  get celPass() { return unifiedCelPass; },
+  get fx() { return null; },
+  update({ dt, CEL }) {
+    if (!CEL) return;
+    if (CEL.wipe > 0) {
+      CEL.wipe = Math.min(1, CEL.wipe + Math.max(0.004, dt) * 2.4);
+      const t = CEL.wipe * CEL.wipe * (3 - 2 * CEL.wipe);
+      CEL.cur = CEL.dir > 0 ? t : (1 - t);
+      if (CEL.wipe >= 1) {
+        CEL.cur = CEL.on ? 1 : 0;
+        CEL.wipe = 0;
+      }
+      U.uCel.value = CEL.cur;
+    } else if (Math.abs(U.uCel.value - (CEL.on ? 1 : 0)) > 1e-4) {
+      CEL.cur = CEL.on ? 1 : 0;
+      U.uCel.value = CEL.cur;
+    }
+    unifiedCelPass.enabled = U.uCel.value > 0.01;
+  },
+  resize(w, h, dpr) {
+    unifiedCelPass.uniforms.uRes.value.set(Math.max(1, Math.round(w * dpr)), Math.max(1, Math.round(h * dpr)));
+  },
+  swapTreeAtlas() {},
 };
-const celWorldGeo = {
-  update(opts) { return _wb ? _wb.celWorldGeo.update(opts) : false; },
-};
-const worldBArch = {
-  get root() { return _wb ? _wb.worldBArch.root : null; },
-  update(opts) { return _wb ? _wb.worldBArch.update(opts) : 0; },
-};
+const celWorldGeo = { update() { return false; } };
+const worldBArch = { get root() { return null; }, update() { return 0; } };
 const CEL_PASS = {
-  get enabled() { return _wb ? _wb.animeWorld.celPass.enabled : false; },
-  set enabled(v) { if (_wb) _wb.animeWorld.celPass.enabled = v; },
+  get enabled() { return unifiedCelPass.enabled; },
+  set enabled(v) { unifiedCelPass.enabled = !!v; },
 };
-const ANIME = {
-  get fx() { return _wb ? _wb.animeWorld.fx : null; },
-};
+const ANIME = { get fx() { return null; } };
 /* [WAVE 2 #3 -> 2-PASS CASCADED OPTICAL BOKEH]
    Pass 1 (preMat -> rtA): 13-tap CoC-gated Gaussian pre-filter eliminates stepping & sharp-edge halos.
    Pass 2 (mat -> rt): 24/14-tap feathered Vogel disc with full 360-deg IGN phase jitter for silky miniature tilt-shift blur! */
